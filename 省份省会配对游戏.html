@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>省份 · 省会配对游戏</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --primary:#2563eb;
+    --primary-dark:#1d4ed8;
+    --success:#16a34a;
+    --danger:#dc2626;
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --line:#cbd5e1;
+    --text:#1e293b;
+    --muted:#64748b;
+  }
+  body{
+    font-family:"Microsoft YaHei","PingFang SC","WenQuanYi Micro Hei",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    padding:20px 12px 40px;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+  header{text-align:center;margin-bottom:16px;}
+  header h1{font-size:26px;letter-spacing:2px;margin-bottom:6px;}
+  header p{color:var(--muted);font-size:14px;}
+
+  .toolbar{
+    display:flex;flex-wrap:wrap;gap:10px;justify-content:center;
+    align-items:center;margin:14px 0 18px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:8px 16px;font-size:14px;font-weight:bold;
+    box-shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  .stat b{color:var(--primary);font-size:16px;}
+  .stat.ok b{color:var(--success);}
+  .stat.bad b{color:var(--danger);}
+  button{
+    font-family:inherit;font-size:14px;cursor:pointer;
+    border:none;border-radius:10px;padding:9px 18px;font-weight:bold;
+    transition:.15s;
+  }
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-dark);}
+  .btn-ghost{background:#fff;color:var(--text);border:1px solid var(--line);}
+  .btn-ghost:hover{background:#f8fafc;}
+  button:disabled{opacity:.45;cursor:not-allowed;}
+
+  .board{display:flex;gap:26px;justify-content:center;align-items:flex-start;flex-wrap:wrap;}
+  .col{flex:1 1 300px;min-width:260px;max-width:420px;}
+  .col h2{
+    text-align:center;font-size:15px;color:var(--muted);
+    margin-bottom:10px;letter-spacing:1px;
+  }
+  .list{display:flex;flex-direction:column;gap:9px;}
+  .item{
+    background:var(--card);border:2px solid var(--line);border-radius:10px;
+    padding:11px 14px;font-size:15px;cursor:pointer;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    transition:.12s;box-shadow:0 1px 2px rgba(0,0,0,.03);
+  }
+  .item:hover{border-color:var(--primary);}
+  .item .tag{font-size:12px;color:var(--muted);font-weight:normal;}
+  .item.selected{border-color:var(--primary);background:#eff6ff;box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .item.right{
+    border-color:var(--success);background:#dcfce7;color:#15803d;
+    cursor:default;opacity:.85;
+  }
+  .item.right .tag{color:#15803d;}
+  .item.wrong{animation:shake .35s;border-color:var(--danger);background:#fee2e2;}
+  .item.dragover{border-color:var(--primary);background:#eff6ff;}
+  .item.dragging{opacity:.4;}
+  .right-col .item{cursor:grab;}
+  .right-col .item.right{cursor:default;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    20%,60%{transform:translateX(-5px);}
+    40%,80%{transform:translateX(5px);}
+  }
+
+  .msg{
+    text-align:center;min-height:24px;margin:14px 0 4px;
+    font-size:15px;font-weight:bold;
+  }
+  .msg.ok{color:var(--success);}
+  .msg.bad{color:var(--danger);}
+  .msg.info{color:var(--primary);}
+
+  .tips{
+    margin-top:22px;background:#fff;border:1px dashed var(--line);
+    border-radius:10px;padding:12px 16px;font-size:13px;color:var(--muted);
+    line-height:1.7;
+  }
+  .tips b{color:var(--text);}
+  .done-banner{
+    display:none;text-align:center;margin:10px 0;
+    background:linear-gradient(90deg,#dcfce7,#eff6ff);
+    border:1px solid var(--success);border-radius:10px;
+    padding:12px;font-weight:bold;color:#15803d;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>省份 · 省会配对游戏</h1>
+    <p>把左侧的省级行政区与右侧的省会一一配对（支持点击或拖拽）</p>
+  </header>
+
+  <div class="toolbar">
+    <div class="stat ok">正确 <b id="okCount">0</b></div>
+    <div class="stat bad">错误 <b id="badCount">0</b></div>
+    <div class="stat">进度 <b id="prog">0 / 34</b></div>
+    <button class="btn-primary" id="newBtn">换一批</button>
+    <button class="btn-ghost" id="allBtn">全部 34 个</button>
+    <button class="btn-ghost" id="showAnsBtn">显示答案</button>
+  </div>
+
+  <div class="done-banner" id="doneBanner">🎉 恭喜！全部配对完成！</div>
+  <div class="msg info" id="msg">请选择左侧省份，再点击右侧省会</div>
+
+  <div class="board">
+    <div class="col left-col">
+      <h2>省级行政区</h2>
+      <div class="list" id="leftList"></div>
+    </div>
+    <div class="col right-col">
+      <h2>省会 / 行政中心</h2>
+      <div class="list" id="rightList"></div>
+    </div>
+  </div>
+
+  <div class="tips">
+    <b>玩法：</b><br>
+    · <b>点击配对：</b>先点左侧省份（变蓝），再点右侧省会即可配对。<br>
+    · <b>拖拽配对：</b>按住右侧省会拖到左侧省份上松开。<br>
+    · 配对正确会变绿锁定，错误会抖动提示并可重试。<br>
+    · 「换一批」随机抽 10 个；「全部 34 个」挑战完整版；「显示答案」直接公布结果。
+  </div>
+</div>
+
+<script>
+/* ===== 全部 34 个省级行政区 + 省会/行政中心 ===== */
+const DATA = [
+  {p:"北京市", c:"北京"},    {p:"天津市", c:"天津"},
+  {p:"河北省", c:"石家庄"},  {p:"山西省", c:"太原"},
+  {p:"内蒙古自治区", c:"呼和浩特"}, {p:"辽宁省", c:"沈阳"},
+  {p:"吉林省", c:"长春"},    {p:"黑龙江省", c:"哈尔滨"},
+  {p:"上海市", c:"上海"},    {p:"江苏省", c:"南京"},
+  {p:"浙江省", c:"杭州"},    {p:"安徽省", c:"合肥"},
+  {p:"福建省", c:"福州"},    {p:"江西省", c:"南昌"},
+  {p:"山东省", c:"济南"},    {p:"河南省", c:"郑州"},
+  {p:"湖北省", c:"武汉"},    {p:"湖南省", c:"长沙"},
+  {p:"广东省", c:"广州"},    {p:"广西壮族自治区", c:"南宁"},
+  {p:"海南省", c:"海口"},    {p:"重庆市", c:"重庆"},
+  {p:"四川省", c:"成都"},    {p:"贵州省", c:"贵阳"},
+  {p:"云南省", c:"昆明"},    {p:"西藏自治区", c:"拉萨"},
+  {p:"陕西省", c:"西安"},    {p:"甘肃省", c:"兰州"},
+  {p:"青海省", c:"西宁"},    {p:"宁夏回族自治区", c:"银川"},
+  {p:"新疆维吾尔自治区", c:"乌鲁木齐"},
+  {p:"香港特别行政区", c:"香港"}, {p:"澳门特别行政区", c:"澳门"},
+  {p:"台湾省", c:"台北"}
+];
+
+/* ===== 状态 ===== */
+let pool = [];            // 当前题目 {p,c}
+let matched = 0;          // 已正确配对数
+let okCount = 0, badCount = 0;
+let selectedLeft = null;  // 当前选中的左侧元素
+const $ = id => document.getElementById(id);
+
+/* ===== 工具 ===== */
+function shuffle(a){
+  a = a.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function setMsg(t,cls){ const m=$("msg"); m.textContent=t; m.className="msg "+(cls||"info"); }
+function updateStat(){
+  $("okCount").textContent = okCount;
+  $("badCount").textContent = badCount;
+  $("prog").textContent = matched + " / " + pool.length;
+}
+
+/* ===== 渲染 ===== */
+function render(count){
+  pool = count ? shuffle(DATA).slice(0, Math.min(count, DATA.length))
+               : shuffle(DATA).slice();
+  // 保证左侧省份随机、右侧省会有序打乱
+  const left = shuffle(pool.map(x=>({p:x.p,c:x.c})));
+  const right = shuffle(pool.map(x=>({p:x.p,c:x.c})));
+  matched = 0; selectedLeft = null;
+  $("doneBanner").style.display="none";
+  $("leftList").innerHTML=""; $("rightList").innerHTML="";
+  $("showAnsBtn").disabled=false;
+
+  left.forEach(item=>{
+    const el=document.createElement("div");
+    el.className="item"; el.dataset.p=item.p; el.dataset.c=item.c;
+    el.innerHTML='<span>'+item.p+'</span><span class="tag">省份</span>';
+    el.addEventListener("click",()=>selectLeft(el));
+    el.addEventListener("dragover",e=>{ if(!el.classList.contains("right")){ e.preventDefault(); el.classList.add("dragover"); }});
+    el.addEventListener("dragleave",()=>el.classList.remove("dragover"));
+    el.addEventListener("drop",e=>onDrop(e,el));
+    $("leftList").appendChild(el);
+  });
+
+  right.forEach(item=>{
+    const el=document.createElement("div");
+    el.className="item"; el.dataset.p=item.p; el.dataset.c=item.c;
+    el.draggable=true;
+    el.innerHTML='<span>'+item.c+'</span><span class="tag">省会</span>';
+    el.addEventListener("click",()=>tryMatch(el));
+    el.addEventListener("dragstart",e=>{
+      if(el.classList.contains("right")===false) return;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed="move";
+      e.dataTransfer.setData("text/plain", item.c);
+      dragSrc=el;
+    });
+    el.addEventListener("dragend",()=>{ el.classList.remove("dragging"); document.querySelectorAll(".dragover").forEach(n=>n.classList.remove("dragover")); });
+    $("rightList").appendChild(el);
+  });
+  updateStat();
+  setMsg("请选择左侧省份，再点击右侧省会", "info");
+}
+
+/* ===== 点击配对 ===== */
+function selectLeft(el){
+  if(el.classList.contains("right")) return;          // 忽略右侧列
+  if(el.classList.contains("matched")){ setMsg("该省份已配对成功", "info"); return; }
+  if(selectedLeft) selectedLeft.classList.remove("selected");
+  selectedLeft = el;
+  el.classList.add("selected");
+  setMsg("已选："+el.dataset.p+" ，请点击右侧对应省会", "info");
+}
+
+function tryMatch(rightEl){
+  if(rightEl.classList.contains("matched")){ setMsg("该省会已配对成功", "info"); return; }
+  if(!selectedLeft){ setMsg("请先点击左侧省份，再点省会", "bad"); flash(rightEl); return; }
+  const leftEl=selectedLeft;
+  if(leftEl.dataset.c === rightEl.dataset.c){
+    // 正确
+    leftEl.classList.remove("selected");
+    leftEl.classList.add("right","matched");
+    rightEl.classList.add("right","matched");
+    leftEl.querySelector(".tag").textContent="✓ "+rightEl.dataset.c;
+    rightEl.querySelector(".tag").textContent="✓ "+leftEl.dataset.p;
+    matched++; okCount++;
+    selectedLeft=null;
+    updateStat();
+    setMsg("✓ 正确！"+leftEl.dataset.p+" → "+rightEl.dataset.c, "ok");
+    checkDone();
+  }else{
+    // 错误
+    badCount++; updateStat();
+    flash(rightEl); flash(leftEl);
+    setMsg("✗ 再试一次！"+leftEl.dataset.p+" 的省会不是 "+rightEl.dataset.c, "bad");
+  }
+}
+
+function flash(el){ el.classList.remove("wrong"); void el.offsetWidth; el.classList.add("wrong"); setTimeout(()=>el.classList.remove("wrong"),400); }
+
+/* ===== 拖拽配对 ===== */
+let dragSrc=null;
+function onDrop(e,leftEl){
+  e.preventDefault();
+  leftEl.classList.remove("dragover");
+  if(!dragSrc) return;
+  if(leftEl.classList.contains("matched")){ setMsg("该省份已配对成功", "info"); return; }
+  if(dragSrc.classList.contains("matched")){ setMsg("该省会已配对成功", "info"); return; }
+  // 模拟：把 dragSrc 当成选中的省会，对 leftEl 做判定
+  if(leftEl.dataset.c === dragSrc.dataset.c){
+    leftEl.classList.add("right","matched");
+    dragSrc.classList.add("right","matched");
+    leftEl.querySelector(".tag").textContent="✓ "+dragSrc.dataset.c;
+    dragSrc.querySelector(".tag").textContent="✓ "+leftEl.dataset.p;
+    if(selectedLeft){ selectedLeft.classList.remove("selected"); selectedLeft=null; }
+    matched++; okCount++; updateStat();
+    setMsg("✓ 正确！"+leftEl.dataset.p+" → "+dragSrc.dataset.c, "ok");
+    checkDone();
+  }else{
+    badCount++; updateStat();
+    flash(leftEl); flash(dragSrc);
+    setMsg("✗ 再试一次！"+leftEl.dataset.p+" 的省会不是 "+dragSrc.dataset.c, "bad");
+  }
+  dragSrc=null;
+}
+
+/* ===== 完成检测 ===== */
+function checkDone(){
+  if(matched===pool.length && pool.length>0){
+    $("doneBanner").style.display="block";
+    $("showAnsBtn").disabled=true;
+    setMsg("🎉 全部完成！正确 "+okCount+" 次，错误 "+badCount+" 次", "ok");
+  }
+}
+
+/* ===== 按钮 ===== */
+$("newBtn").addEventListener("click",()=>{ okCount=0; badCount=0; updateStat(); render(10); });
+$("allBtn").addEventListener("click",()=>{ okCount=0; badCount=0; updateStat(); render(0); });
+$("showAnsBtn").addEventListener("click",()=>{
+  document.querySelectorAll("#leftList .item").forEach(el=>{
+    if(!el.classList.contains("matched")){
+      el.classList.add("right","matched");
+      el.querySelector(".tag").textContent="✓ "+el.dataset.c;
+    }
+  });
+  document.querySelectorAll("#rightList .item").forEach(el=>{
+    if(!el.classList.contains("matched")){
+      el.classList.add("right","matched");
+      el.querySelector(".tag").textContent="✓ "+el.dataset.p;
+    }
+  });
+  matched=pool.length; updateStat();
+  $("doneBanner").style.display="block";
+  setMsg("已公布答案，可点「换一批」重新挑战", "info");
+});
+
+/* ===== 初始化 ===== */
+render(10);
+</script>
+</body>
+</html>
