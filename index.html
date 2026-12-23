@@ -1,54 +1,11 @@
-<!DOCTYPE html>  
-if(!dragSrc) return;  
-if(leftEl.classList.contains("matched")){ setMsg("该省份已配对成功", "info"); return; }  
-if(dragSrc.classList.contains("matched")){ setMsg("该省会已配对成功", "info"); return; }  
-// 模拟：把 dragSrc 当成选中的省会，对 leftEl 做判定  
-if(leftEl.dataset.c === dragSrc.dataset.c){    
-leftEl.classList.add("right","matched");    
-dragSrc.classList.add("right","matched");    
-leftEl.querySelector(".tag").textContent="✓ "+dragSrc.dataset.c;    
-dragSrc.querySelector(".tag").textContent="✓ "+leftEl.dataset.p;    
-if(selectedLeft){ selectedLeft.classList.remove("selected"); selectedLeft=null; }    
-matched++; okCount++; updateStat();    
-setMsg("✓ 正确！"+leftEl.dataset.p+" → "+dragSrc.dataset.c, "ok");    
-checkDone();  
-}else{    
-badCount++; updateStat();    
-flash(leftEl); flash(dragSrc);    
-setMsg("✗ 再试一次！"+leftEl.dataset.p+" 的省会不是 "+dragSrc.dataset.c, "bad");  
-}  
-dragSrc=null;
-}
-/* ===== 完成检测 ===== */
-function checkDone(){  
-if(matched===pool.length && pool.length>0){    
-$("doneBanner").style.display="block";    
-$("showAnsBtn").disabled=true;    
-setMsg("🎉 全部完成！正确 "+okCount+" 次，错误 "+badCount+" 次", "ok");  
-}
-}
-/* ===== 按钮 ===== */
-$("newBtn").addEventListener("click",()=>{ okCount=0; badCount=0; updateStat(); render(10); });
-$("allBtn").addEventListener("click",()=>{ okCount=0; badCount=0; updateStat(); render(0); });
-$("showAnsBtn").addEventListener("click",()=>{  
-document.querySelectorAll("#leftList .item").forEach(el=>{    
-if(!el.classList.contains("matched")){      
-el.classList.add("right","matched");      
-el.querySelector(".tag").textContent="✓ "+el.dataset.c;    
-}  
-});  
-document.querySelectorAll("#rightList .item").forEach(el=>{    
-if(!el.classList.contains("matched")){      
-el.classList.add("right","matched");      
-el.querySelector(".tag").textContent="✓ "+el.dataset.p;    
-}  
-});  
-matched=pool.length; updateStat();  
-$("doneBanner").style.display="block";  
-setMsg("已公布答案，可点「换一批」重新挑战", "info");
-});
-/* ===== 初始化 ===== */
-render(10);
-</script>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>省份配对游戏</title>
+</head>
+<body>
+<h2>省份配对游戏</h2>
+<a href="省份省会配对游戏.html">点击进入游戏</a>
 </body>
 </html>
